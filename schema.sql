@@ -1,0 +1,24 @@
+-- Kör en gång i ett nytt Supabase-projekt.
+create table public.families(id uuid primary key default gen_random_uuid());
+create table public.members(user_id uuid primary key references auth.users on delete cascade,family_id uuid not null references public.families,name text not null,color text default '#527966');
+create table public.invites(code uuid primary key default gen_random_uuid(),family_id uuid not null references public.families,expires timestamptz not null default now()+interval '24 hours');
+create table public.entries(id uuid primary key default gen_random_uuid(),family_id uuid not null references public.families,author uuid not null references auth.users,kind text not null check(kind in ('shopping','calendar','chat','meals','tasks','notes')),title text not null check(length(title) between 1 and 500),detail text check(length(detail)<=500),day date,recipient uuid references auth.users,done boolean not null default false,created_at timestamptz not null default now(),check(recipient is null or kind='chat'));
+alter table public.families enable row level security;
+alter table public.members enable row level security;
+alter table public.invites enable row level security;
+alter table public.entries enable row level security;
+create function public.my_family() returns uuid language sql stable security definer set search_path='' as $$select family_id from public.members where user_id=auth.uid()$$;
+create function public.join_family(display_name text,invite_code text default null) returns uuid language plpgsql security definer set search_path='' as $$declare f uuid; begin if auth.uid() is null or public.my_family() is not null or length(trim(display_name)) not between 1 and 60 then raise exception 'Ogiltig begäran'; end if; if invite_code is null then insert into public.families default values returning id into f; else delete from public.invites where code=invite_code::uuid and expires>now() returning family_id into f; if f is null then raise exception 'Ogiltig eller förbrukad kod'; end if; end if; insert into public.members(user_id,family_id,name) values(auth.uid(),f,trim(display_name)); return f; end$$;
+create function public.make_invite() returns uuid language plpgsql security definer set search_path='' as $$declare c uuid; begin if public.my_family() is null then raise exception 'Ingen familj'; end if; insert into public.invites(family_id) values(public.my_family()) returning code into c; return c; end$$;
+revoke all on function public.my_family(),public.join_family(text,text),public.make_invite() from public,anon;
+grant execute on function public.my_family(),public.join_family(text,text),public.make_invite() to authenticated;
+create policy member_read on public.members for select to authenticated using(family_id=public.my_family());
+create policy entry_read on public.entries for select to authenticated using(family_id=public.my_family() and (recipient is null or author=auth.uid() or recipient=auth.uid()));
+create policy entry_insert on public.entries for insert to authenticated with check(family_id=public.my_family() and author=auth.uid() and (recipient is null or exists(select 1 from public.members m where m.user_id=recipient and m.family_id=public.my_family())));
+create policy entry_update on public.entries for update to authenticated using(family_id=public.my_family() and kind in ('shopping','tasks')) with check(family_id=public.my_family() and kind in ('shopping','tasks'));
+create policy entry_delete on public.entries for delete to authenticated using(family_id=public.my_family() and (kind<>'chat' or author=auth.uid()));
+revoke all on public.families,public.members,public.invites,public.entries from anon,authenticated;
+grant select on public.members to authenticated;
+grant select,insert,delete on public.entries to authenticated;
+grant update(done) on public.entries to authenticated;
+alter publication supabase_realtime add table public.entries;
