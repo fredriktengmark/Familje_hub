@@ -2400,22 +2400,47 @@ console.info('FamiljeHub V1.4.0 – Chatt installerad');
 // ======================================================
 
 // ======================================================
-// FAMILJEHUB V1.4.1
-// Väggvy som startskärm och bakåtknapp
+
+// ======================================================
+// FAMILJEHUB V1.5.0 - CLEAN MOBILE EDITION
 // ======================================================
 
-const fhV141Render = render;
+const fh15Render = render;
+let fh15Ready = false;
+let fh15Menu = '';
 
-let fhWallInitialized = false;
+const fh15Calendar = () =>
+    page === 'home' || page === 'calendar';
+
+function fh15Go(target, wallMode = false) {
+    page = target;
+    wall = wallMode;
+    editing = null;
+    fhConversation = null;
+    fh15Menu = '';
+    error = '';
+
+    if (target === 'calendar') view = 'week';
+
+    render();
+}
+
+function fh15Button(action, label, cls = '') {
+    return `
+        <button type="button"
+            class="${cls}"
+            data-fh15="${action}">
+            ${label}
+        </button>
+    `;
+}
 
 render = function () {
 
-    const ready = demo || (user && family);
+    const ready = demo || Boolean(user && family);
 
-    if (ready && !fhWallInitialized) {
-
-        fhWallInitialized = true;
-
+    if (ready && !fh15Ready) {
+        fh15Ready = true;
         page = 'calendar';
         view = 'week';
         wall = true;
@@ -2423,78 +2448,366 @@ render = function () {
 
     document.body.classList.toggle(
         'wall',
-        Boolean(ready && wall)
+        ready && wall && fh15Calendar()
     );
 
-    fhV141Render();
+    fh15Render();
 
     if (!ready) return;
 
-    const app = document.getElementById('app');
+    const app = $('#app');
+    const nav = $('#nav');
 
-    if (!app) return;
+    // Fyra navigationsknappar
 
-    const back = document.createElement('button');
+    nav.innerHTML = [
+        ['calendar', '📅', 'Vecka'],
+        ['shopping', '🛒', 'Handla'],
+        ['chat', '💬', 'Chatt'],
+        ['more', '☰', 'Mer']
+    ].map(([k, i, t]) => `
+        <button type="button"
+            ${k === 'more'
+                ? 'data-fh15="more"'
+                : `data-page="${k}"`}
+            class="${
+                page === k ||
+                (k === 'more' &&
+                    ['settings', 'tasks', 'notes', 'meals']
+                    .includes(page))
+                ? 'active' : ''
+            }">
+            <b>${i}</b>${t}
+        </button>
+    `).join('');
 
-    back.type = 'button';
-    back.textContent = '← Tillbaka';
-    back.setAttribute('aria-label', 'Tillbaka');
+    // Bakåtknapp
 
-    Object.assign(back.style, {
-        display: 'block',
-        position: 'relative',
-        margin: '0 0 12px 0',
-        padding: '10px 18px',
-        borderRadius: '12px',
-        fontSize: '15px',
-        fontWeight: '600',
-        cursor: 'pointer'
-    });
+    app.insertAdjacentHTML('afterbegin', `
+        <div class="fh15-top">
+            ${fh15Button('back', '← Tillbaka')}
+            <small>v1.5.0</small>
+        </div>
+    `);
 
-    back.addEventListener('click', e => {
+    // Förenklad kalender
 
-        e.preventDefault();
-        e.stopPropagation();
+    if (fh15Calendar()) {
 
-        error = '';
+        const heading = app.querySelector('h1');
+
+        if (heading) heading.remove();
+
+        const section = app.querySelector('section');
+        const form = $('#calform');
+        const content = app.querySelector('.cal-content');
+
+        if (section && form && content) {
+
+            const first = monday(selected);
+            const last = shift(first, 6);
+
+            const fmt = d =>
+                dateObj(d).toLocaleDateString('sv-SE', {
+                    day: 'numeric',
+                    month: 'short'
+                });
+
+            const title = view === 'week'
+                ? `Vecka ${weekNo(selected)}`
+                : dateObj(selected).toLocaleDateString(
+                    'sv-SE',
+                    view === 'month'
+                        ? {
+                            month: 'long',
+                            year: 'numeric'
+                        }
+                        : {
+                            weekday: 'long',
+                            day: 'numeric',
+                            month: 'long'
+                        }
+                );
+
+            const tools = `
+                <div class="fh15-weekbar">
+
+                    <button data-move="-1"
+                        aria-label="Föregående">‹</button>
+
+                    <div>
+                        <strong>${esc(title)}</strong>
+
+                        ${view === 'week' ? `
+                            <small>
+                                ${esc(fmt(first))}
+                                –
+                                ${esc(fmt(last))}
+                            </small>
+                        ` : ''}
+                    </div>
+
+                    <button data-move="1"
+                        aria-label="Nästa">›</button>
+
+                </div>
+
+                <div class="fh15-actions">
+                    ${fh15Button(
+                        'add',
+                        '＋ Lägg till aktivitet',
+                        'primary'
+                    )}
+                    ${fh15Button('today', 'Idag')}
+                </div>
+            `;
+
+            section.replaceChildren();
+
+            section.classList.add('fh15-calendar');
+
+            section.insertAdjacentHTML(
+                'beforeend',
+                tools
+            );
+
+            section.append(form, content);
+
+            if (view === 'week') {
+
+                content.querySelectorAll('.cal-day')
+                    .forEach((el, i) => {
+
+                        const d = shift(first, i);
+
+                        el.classList.toggle(
+                            'fh15-today',
+                            d === today()
+                        );
+
+                        const dayButton =
+                            el.querySelector('button[data-date]');
+
+                        if (dayButton) {
+
+                            dayButton.innerHTML = `
+                                <strong>
+                                    ${esc(dateObj(d)
+                                        .toLocaleDateString(
+                                            'sv-SE',
+                                            {weekday: 'long'}
+                                        ))}
+                                </strong>
+
+                                <small>
+                                    ${esc(fmt(d))}
+                                    ${d === today()
+                                        ? ' · Idag'
+                                        : ''}
+                                </small>
+                            `;
+                        }
+                    });
+            }
+        }
+    }
+
+    // Undermenyer
+
+    if (fh15Menu) {
+
+        const choices = fh15Menu === 'add'
+            ? [
+                ['new', '📅 Kalenderaktivitet'],
+                ['shopping', '🛒 Inköp'],
+                ['meals', '🍲 Middag'],
+                ['tasks', '✓ Syssla'],
+                ['chat', '💬 Meddelande'],
+                ['notes', '📌 Anslag']
+            ]
+            : [
+                ['wall', '▦ Väggvy'],
+                ['week', '📅 Veckovy'],
+                ['day', 'Dagvy'],
+                ['month', 'Månadsvy'],
+                ['meals', '🍲 Mat'],
+                ['tasks', '✓ Sysslor'],
+                ['notes', '📌 Anslag'],
+                ['settings', '⚙ Inställningar']
+            ];
+
+        app.insertAdjacentHTML('beforeend', `
+            <div class="fh15-overlay">
+
+                <section class="fh15-sheet">
+
+                    <div class="fh15-top">
+                        <h2>
+                            ${fh15Menu === 'add'
+                                ? 'Välj aktivitetstyp'
+                                : 'Mer'}
+                        </h2>
+
+                        ${fh15Button('close', '✕')}
+                    </div>
+
+                    ${choices.map(([k, t]) =>
+                        fh15Button(k, t)
+                    ).join('')}
+
+                    ${fh15Menu === 'more' ? `
+                        <label>
+                            Familjemedlem
+
+                            <select id="personFilter">
+
+                                <option value="">
+                                    Hela familjen
+                                </option>
+
+                                ${people().map(p => `
+                                    <option
+                                        value="${esc(p.id)}"
+                                        ${filter === p.id
+                                            ? 'selected'
+                                            : ''}>
+                                        ${esc(p.name)}
+                                    </option>
+                                `).join('')}
+
+                            </select>
+                        </label>
+
+                        <input id="calSearch"
+                            placeholder="Sök aktivitet"
+                            value="${esc(search)}">
+                    ` : ''}
+
+                </section>
+            </div>
+        `);
+    }
+
+    fhUpdateNavBadge();
+};
+
+// ======================================================
+// NAVIGATION OCH KNAPPFUNKTIONER
+// ======================================================
+
+document.addEventListener('click', e => {
+
+    const b = e.target.closest('button');
+
+    if (!b) return;
+
+    if (b.dataset.page) {
+
+        fh15Menu = '';
+        wall = false;
         editing = null;
 
-        if (
-            page === 'chat' &&
-            fhConversation
-        ) {
-
-            fhConversation = null;
-
-        } else if (wall) {
-
-            wall = false;
-            page = 'calendar';
-
-        } else {
-
-            fhConversation = null;
-            page = 'calendar';
+        if (b.dataset.page === 'calendar') {
             view = 'week';
-            wall = true;
         }
 
+        return;
+    }
+
+    const a = b.dataset.fh15;
+
+    if (!a) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    if (a === 'add' || a === 'more') {
+
+        fh15Menu = a;
         render();
-    });
+        return;
+    }
 
-    app.prepend(back);
+    if (a === 'close') {
 
-    app.querySelectorAll('small').forEach(el => {
+        fh15Menu = '';
+        render();
+        return;
+    }
 
-        el.textContent = el.textContent
-            .replace(/v1\.3\.1|v1\.4\.0/g, 'v1.4.1');
-    });
-};
+    if (a === 'back') {
+
+        if (fh15Menu) {
+            fh15Menu = '';
+            render();
+            return;
+        }
+
+        if (editing !== null) {
+            editing = null;
+            render();
+            return;
+        }
+
+        if (page === 'chat' && fhConversation) {
+            fhConversation = null;
+            render();
+            return;
+        }
+
+        fh15Go('calendar', !fh15Calendar());
+        return;
+    }
+
+    if (a === 'today') {
+
+        selected = today();
+        view = 'week';
+        editing = null;
+
+        render();
+        return;
+    }
+
+    if (a === 'new') {
+
+        fh15Menu = '';
+        editing = 'new';
+        start = '';
+
+        render();
+
+        $('#calform input')?.focus();
+
+        return;
+    }
+
+    if (['wall', 'week', 'day', 'month'].includes(a)) {
+
+        page = 'calendar';
+        wall = a === 'wall';
+        view = wall ? 'week' : a;
+        editing = null;
+        fh15Menu = '';
+
+        render();
+        return;
+    }
+
+    const fromAdd = fh15Menu === 'add';
+
+    fh15Go(a);
+
+    if (fromAdd) {
+        $('#entry input')?.focus();
+    }
+
+}, true);
 
 render();
 
-console.info('FamiljeHub V1.4.1 installerad');
+console.info('FamiljeHub V1.5.0 installerad');
 
 // ======================================================
-// SLUT V1.4.1
+// SLUT FAMILJEHUB V1.5.0
 // ======================================================
