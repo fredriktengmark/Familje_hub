@@ -1482,3 +1482,919 @@ if ('serviceWorker' in navigator) {
         .register('./sw.js')
         .catch(console.warn);
 }
+
+// ======================================================
+// FAMILJEHUB V1.4.0
+// Konversationer och synkroniserad lässtatus
+// ======================================================
+
+let fhConversation = null;
+let fhReadIds = new Set();
+let fhReadBusy = false;
+let fhSending = false;
+let fhDrafts = new Map();
+
+const fhOriginalLoad = load;
+const fhOriginalRender = render;
+
+const fhMyId = () => demo ? 'demo' : user?.id;
+
+function fhMessages() {
+    return rows
+        .filter(r => r.kind === 'chat')
+        .sort((a, b) =>
+            a.created_at.localeCompare(b.created_at)
+        );
+}
+
+function fhConversationMessages(id) {
+    return fhMessages().filter(r => {
+        if (id === 'group') {
+            return !r.recipient;
+        }
+
+        return (
+            r.author === fhMyId() &&
+            r.recipient === id
+        ) || (
+            r.author === id &&
+            r.recipient === fhMyId()
+        );
+    });
+}
+
+function fhIsUnread(r) {
+    return (
+        r.kind === 'chat' &&
+        r.author !== fhMyId() &&
+        !fhReadIds.has(r.id)
+    );
+}
+
+function fhUnreadTotal() {
+    return fhMessages().filter(fhIsUnread).length;
+}
+
+function fhUnreadConversation(id) {
+    return fhConversationMessages(id)
+        .filter(fhIsUnread).length;
+}
+
+function fhBadge(n) {
+    return n > 0
+        ? `<span class="unread-badge">${
+            n > 99 ? '99+' : n
+        }</span>`
+        : '';
+}
+
+function fhTime(value) {
+    if (!value) return '';
+
+    return new Date(value).toLocaleTimeString(
+        'sv-SE',
+        {
+            hour: '2-digit',
+            minute: '2-digit'
+        }
+    );
+}
+
+function fhDate(value) {
+    return new Date(value)
+        .toLocaleDateString('sv-SE');
+}
+
+function fhPreviewTime(value) {
+    if (!value) return '';
+
+    return fhDate(value) === today()
+        ? fhTime(value)
+        : fhDate(value);
+}
+
+function fhConversationName(id) {
+    return id === 'group'
+        ? 'Hela familjen'
+        : name(id);
+}
+
+function fhAvatar(id) {
+    if (id === 'group') return '👨‍👩‍👧‍👦';
+
+    return fhConversationName(id)
+        .trim()
+        .slice(0, 1)
+        .toUpperCase();
+}
+
+// ======================================================
+// HÄMTA LÄSSTATUS FRÅN SUPABASE
+// ======================================================
+
+async function fhLoadReads() {
+    if (demo || !user || !family) {
+        fhReadIds = new Set();
+        return;
+    }
+
+    const result = new Set();
+    const pageSize = 500;
+
+    for (let offset = 0; ; offset += pageSize) {
+
+        const response = await db
+            .from('chat_reads')
+            .select('entry_id')
+            .eq('user_id', user.id)
+            .order('entry_id')
+            .range(offset, offset + pageSize - 1);
+
+        if (response.error) {
+            throw response.error;
+        }
+
+        const data = response.data || [];
+
+        data.forEach(r => result.add(r.entry_id));
+
+        if (data.length < pageSize) break;
+    }
+
+    fhReadIds = result;
+}
+
+// Komplettera befintlig laddningsfunktion.
+
+load = async function () {
+
+    await fhOriginalLoad();
+
+    await fhLoadReads();
+
+    fhUpdateNavBadge();
+
+    if (page === 'chat') {
+        await fhMarkRead();
+    }
+};
+
+// ======================================================
+// MARKERA MEDDELANDEN SOM LÄSTA
+// ======================================================
+
+async function fhMarkRead() {
+
+    if (
+        demo ||
+        !user ||
+        !family ||
+        page !== 'chat' ||
+        !fhConversation ||
+        fhReadBusy ||
+        document.visibilityState !== 'visible'
+    ) {
+        return;
+    }
+
+    const unread = fhConversationMessages(
+        fhConversation
+    ).filter(fhIsUnread);
+
+    if (!unread.length) return;
+
+    fhReadBusy = true;
+
+    try {
+
+        for (let i = 0; i < unread.length; i += 100) {
+
+            const batch = unread.slice(i, i + 100);
+
+            const payload = batch.map(r => ({
+                user_id: user.id,
+                entry_id: r.id
+            }));
+
+            const response = await db
+                .from('chat_reads')
+                .upsert(payload, {
+                    onConflict: 'user_id,entry_id',
+                    ignoreDuplicates: true
+                });
+
+            if (response.error) {
+                throw response.error;
+            }
+
+            batch.forEach(r => fhReadIds.add(r.id));
+        }
+
+        fhUpdateNavBadge();
+
+    } finally {
+
+        fhReadBusy = false;
+    }
+}
+
+// ======================================================
+// NOTIFIERING I NAVIGATIONEN
+// ======================================================
+
+function fhUpdateNavBadge() {
+
+    const button = document.querySelector(
+        '#nav button[data-page="chat"]'
+    );
+
+    if (!button) return;
+
+    button.querySelectorAll('.unread-badge')
+        .forEach(el => el.remove());
+
+    const count = fhUnreadTotal();
+
+    if (count > 0) {
+
+        button.insertAdjacentHTML(
+            'beforeend',
+            fhBadge(count)
+        );
+
+        button.setAttribute(
+            'aria-label',
+            `Chatt, ${count} olästa meddelanden`
+        );
+
+    } else {
+
+        button.setAttribute(
+            'aria-label',
+            'Chatt'
+        );
+    }
+}
+
+// ======================================================
+// KONVERSATIONSLISTA
+// ======================================================
+
+function fhConversations() {
+
+    const ids = [
+        'group',
+        ...members
+            .filter(m => m.user_id !== fhMyId())
+            .map(m => m.user_id)
+    ];
+
+    const conversations = ids.map(id => {
+
+        const messages = fhConversationMessages(id);
+
+        return {
+            id,
+            messages,
+            last: messages[messages.length - 1],
+            unread: fhUnreadConversation(id)
+        };
+    });
+
+    return conversations.sort((a, b) => {
+
+        if (a.id === 'group') return -1;
+        if (b.id === 'group') return 1;
+
+        return (
+            b.last?.created_at || ''
+        ).localeCompare(
+            a.last?.created_at || ''
+        );
+    });
+}
+
+function fhChatList() {
+
+    const total = fhUnreadTotal();
+
+    return `
+        <div class="chat-heading">
+            <h1>💬 Chatt</h1>
+
+            ${total > 0 ? `
+                <span class="unread-total">
+                    ${total} olästa
+                </span>
+            ` : ''}
+        </div>
+
+        <section>
+
+            <h2>Konversationer</h2>
+
+            <div class="chat-list">
+
+                ${fhConversations().map(c => {
+
+                    const title =
+                        fhConversationName(c.id);
+
+                    const preview = c.last
+                        ? (
+                            c.last.author === fhMyId()
+                                ? 'Du: '
+                                : c.id === 'group'
+                                    ? name(c.last.author) + ': '
+                                    : ''
+                        ) + c.last.title
+                        : 'Inga meddelanden ännu';
+
+                    return `
+                        <button
+                            type="button"
+                            class="conversation ${
+                                c.unread ? 'unread' : ''
+                            }"
+                            data-fh-conversation="${esc(c.id)}"
+                        >
+
+                            <span class="chat-avatar">
+                                ${esc(fhAvatar(c.id))}
+                            </span>
+
+                            <span class="conversation-info">
+
+                                <strong>
+                                    ${esc(title)}
+                                </strong>
+
+                                <span class="conversation-preview">
+                                    ${esc(preview)}
+                                </span>
+
+                            </span>
+
+                            <span class="conversation-meta">
+
+                                <span class="conversation-time">
+                                    ${esc(fhPreviewTime(
+                                        c.last?.created_at
+                                    ))}
+                                </span>
+
+                                ${fhBadge(c.unread)}
+
+                            </span>
+
+                        </button>
+                    `;
+
+                }).join('')}
+
+            </div>
+
+        </section>
+
+        <p class="muted">
+            Välj hela familjen eller en familjemedlem
+            för att starta en konversation.
+        </p>
+
+        <small>FamiljeHub v1.4.0</small>
+    `;
+}
+
+// ======================================================
+// CHATTBUBBLOR
+// ======================================================
+
+function fhChatBubble(r) {
+
+    const own = r.author === fhMyId();
+
+    return `
+        <div class="message-row ${
+            own ? 'own' : 'incoming'
+        }">
+
+            ${own ? `
+                <button
+                    type="button"
+                    class="message-delete"
+                    data-delete="${esc(r.id)}"
+                    aria-label="Ta bort meddelande"
+                >×</button>
+            ` : ''}
+
+            <div class="message-bubble">
+
+                ${!own ? `
+                    <span class="message-author">
+                        ${esc(name(r.author))}
+                    </span>
+                ` : ''}
+
+                <div class="message-text">
+                    ${esc(r.title)}
+                </div>
+
+                <span class="message-time">
+                    ${esc(fhTime(r.created_at))}
+                </span>
+
+            </div>
+
+        </div>
+    `;
+}
+
+// ======================================================
+// ÖPPEN KONVERSATION
+// ======================================================
+
+function fhChatView() {
+
+    const id = fhConversation;
+    const messages = fhConversationMessages(id);
+
+    let lastDate = '';
+
+    const content = messages.map(r => {
+
+        const date = fhDate(r.created_at);
+
+        let divider = '';
+
+        if (date !== lastDate) {
+
+            lastDate = date;
+
+            divider = `
+                <div class="chat-date">
+                    ${date === today()
+                        ? 'Idag'
+                        : esc(date)}
+                </div>
+            `;
+        }
+
+        return divider + fhChatBubble(r);
+
+    }).join('');
+
+    return `
+        <section>
+
+            <div class="chat-header">
+
+                <button
+                    type="button"
+                    class="chat-back"
+                    data-fh-back="1"
+                    aria-label="Tillbaka"
+                >‹</button>
+
+                <span class="chat-avatar">
+                    ${esc(fhAvatar(id))}
+                </span>
+
+                <div>
+
+                    <h2>
+                        ${esc(fhConversationName(id))}
+                    </h2>
+
+                    <small>
+                        ${id === 'group'
+                            ? 'Familjechatt'
+                            : 'Privat konversation'}
+                    </small>
+
+                </div>
+
+            </div>
+
+            <div
+                class="chat-messages"
+                id="fhMessages"
+            >
+
+                ${content || `
+                    <div class="chat-empty">
+                        Inga meddelanden ännu.
+                        Skriv något för att starta chatten.
+                    </div>
+                `}
+
+            </div>
+
+            <form
+                id="fhChatForm"
+                class="chat-form"
+            >
+
+                <textarea
+                    name="message"
+                    maxlength="500"
+                    rows="2"
+                    required
+                    placeholder="Skriv ett meddelande..."
+                    aria-label="Meddelande"
+                >${esc(fhDrafts.get(id) || '')}</textarea>
+
+                <button
+                    type="submit"
+                    class="primary"
+                    ${fhSending ? 'disabled' : ''}
+                >
+                    ${fhSending ? 'Skickar...' : 'Skicka ➤'}
+                </button>
+
+            </form>
+
+        </section>
+
+        <small>FamiljeHub v1.4.0</small>
+    `;
+}
+
+// ======================================================
+// INTEGRATION MED BEFINTLIG APP
+// ======================================================
+
+render = function () {
+
+    const previousBox =
+        document.getElementById('fhMessages');
+
+    const previousScroll =
+        previousBox?.scrollTop || 0;
+
+    const nearBottom = !previousBox ||
+        previousBox.scrollHeight -
+        previousBox.scrollTop -
+        previousBox.clientHeight < 80;
+
+    const previousInput =
+        document.querySelector(
+            '#fhChatForm textarea'
+        );
+
+    const wasFocused =
+        previousInput &&
+        document.activeElement === previousInput;
+
+    const selectionStart =
+        previousInput?.selectionStart;
+
+    const selectionEnd =
+        previousInput?.selectionEnd;
+
+    fhOriginalRender();
+
+    if (page === 'chat' && (demo || (user && family))) {
+
+        if (
+            fhConversation &&
+            fhConversation !== 'group' &&
+            !members.some(
+                m => m.user_id === fhConversation
+            )
+        ) {
+            fhConversation = null;
+        }
+
+        $('#app').innerHTML = (
+            error
+                ? `<p class="error">${esc(error)}</p>`
+                : ''
+        ) + (
+            fhConversation
+                ? fhChatView()
+                : fhChatList()
+        );
+
+        const box =
+            document.getElementById('fhMessages');
+
+        if (box) {
+
+            box.scrollTop = nearBottom
+                ? box.scrollHeight
+                : previousScroll;
+        }
+
+        if (wasFocused) {
+
+            const input = document.querySelector(
+                '#fhChatForm textarea'
+            );
+
+            if (input) {
+
+                input.focus({
+                    preventScroll: true
+                });
+
+                input.setSelectionRange(
+                    selectionStart,
+                    selectionEnd
+                );
+            }
+        }
+    }
+
+    // Uppdatera kalenderns synliga versionsnummer.
+
+    const version =
+        document.querySelector('#app h1 small');
+
+    if (
+        version &&
+        version.textContent.trim() === 'v1.3.1'
+    ) {
+        version.textContent = 'v1.4.0';
+    }
+
+    fhUpdateNavBadge();
+};
+
+// ======================================================
+// ÖPPNA OCH STÄNG KONVERSATIONER
+// ======================================================
+
+document.addEventListener('click', async e => {
+
+    const button = e.target.closest('button');
+
+    if (!button) return;
+
+    if (button.dataset.page) {
+
+        fhConversation = null;
+
+        if (button.dataset.page !== 'calendar') {
+            wall = false;
+            document.body.classList.remove('wall');
+        }
+
+        return;
+    }
+
+    if (button.dataset.fhConversation) {
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        error = '';
+
+        fhConversation =
+            button.dataset.fhConversation;
+
+        page = 'chat';
+
+        render();
+
+        try {
+
+            await fhMarkRead();
+
+        } catch (err) {
+
+            fail(err);
+        }
+
+        return;
+    }
+
+    if (button.dataset.fhBack) {
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        fhConversation = null;
+
+        render();
+    }
+
+}, true);
+
+// ======================================================
+// SPARA OSKICKADE MEDDELANDEN
+// ======================================================
+
+document.addEventListener('input', e => {
+
+    if (
+        e.target.matches('#fhChatForm textarea') &&
+        fhConversation
+    ) {
+
+        fhDrafts.set(
+            fhConversation,
+            e.target.value
+        );
+    }
+});
+
+// ======================================================
+// SKICKA MEDDELANDE
+// ======================================================
+
+document.addEventListener('submit', async e => {
+
+    if (e.target.id !== 'fhChatForm') return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    if (fhSending || !fhConversation) return;
+
+    const id = fhConversation;
+
+    const text = String(
+        new FormData(e.target).get('message') || ''
+    ).trim();
+
+    if (!text) return;
+
+    if (text.length > 500) {
+
+        fail(new Error(
+            'Meddelandet får innehålla högst 500 tecken.'
+        ));
+
+        return;
+    }
+
+    fhSending = true;
+    error = '';
+
+    render();
+
+    try {
+
+        const data = {
+            title: text,
+            detail: null,
+            day: null,
+            recipient: id === 'group' ? null : id
+        };
+
+        if (demo) {
+
+            local.push({
+                ...data,
+                kind: 'chat',
+                id: crypto.randomUUID(),
+                author: 'demo',
+                created_at: new Date().toISOString()
+            });
+
+            localStorage.setItem(
+                'fh-demo',
+                JSON.stringify(local)
+            );
+
+        } else {
+
+            const response = await db
+                .from('entries')
+                .insert({
+                    ...data,
+                    kind: 'chat',
+                    family_id: family,
+                    author: user.id
+                });
+
+            if (response.error) {
+                throw response.error;
+            }
+        }
+
+        fhDrafts.delete(id);
+
+        await load();
+
+    } catch (err) {
+
+        error = err?.message || String(err);
+
+    } finally {
+
+        fhSending = false;
+
+        render();
+
+        const box =
+            document.getElementById('fhMessages');
+
+        if (box && fhConversation === id) {
+
+            box.scrollTop = box.scrollHeight;
+        }
+    }
+
+}, true);
+
+// ======================================================
+// SYNKRONISERING AV LÄSSTATUS
+// ======================================================
+
+let fhSyncBusy = false;
+
+setInterval(async () => {
+
+    if (
+        demo ||
+        !user ||
+        !family ||
+        fhSyncBusy ||
+        fhSending ||
+        document.visibilityState !== 'visible'
+    ) {
+        return;
+    }
+
+    fhSyncBusy = true;
+
+    try {
+
+        const before = [...fhReadIds].sort().join(',');
+
+        await fhLoadReads();
+
+        await fhMarkRead();
+
+        const after = [...fhReadIds].sort().join(',');
+
+        fhUpdateNavBadge();
+
+        if (
+            before !== after &&
+            page === 'chat' &&
+            !fhConversation
+        ) {
+
+            render();
+        }
+
+    } catch (err) {
+
+        console.warn(
+            'FamiljeHub: Lässtatus kunde inte synkroniseras.',
+            err
+        );
+
+    } finally {
+
+        fhSyncBusy = false;
+    }
+
+}, 10000);
+
+// Markera lästa när användaren återvänder till appen.
+
+document.addEventListener(
+    'visibilitychange',
+    async () => {
+
+        if (
+            document.visibilityState !== 'visible' ||
+            demo ||
+            !user ||
+            !family
+        ) {
+            return;
+        }
+
+        try {
+
+            await fhLoadReads();
+
+            await fhMarkRead();
+
+            fhUpdateNavBadge();
+
+            if (
+                page === 'chat' &&
+                !fhConversation
+            ) {
+                render();
+            }
+
+        } catch (err) {
+
+            console.warn(err);
+        }
+    }
+);
+
+if (demo) render();
+
+console.info('FamiljeHub V1.4.0 – Chatt installerad');
+
+// ======================================================
+// SLUT FAMILJEHUB V1.4.0
+// ======================================================
