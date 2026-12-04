@@ -1,11 +1,11 @@
 
-const CACHE = 'familyhub-v1.5.0';
+const CACHE = 'familyhub-v1.5.1';
 
 const FILES = [
     './',
     './index.html',
-    './style.css?v=1.5.0',
-    './app.js?v=1.5.0',
+    './style.css?v=1.5.1',
+    './app.js?v=1.5.1',
     './config.js',
     './manifest.json',
     './icon.svg'
@@ -40,13 +40,18 @@ self.addEventListener('fetch', e => {
 
     e.respondWith(
         fetch(e.request, {cache: 'no-cache'})
-            .then(response => {
+            .then(async response => {
                 if (response.ok) {
                     const copy = response.clone();
-                    caches.open(CACHE).then(cache =>
-                        cache.put(e.request, copy)
-                    );
+
+                    try {
+                        const cache = await caches.open(CACHE);
+                        await cache.put(e.request, copy);
+                    } catch (err) {
+                        console.warn(err);
+                    }
                 }
+
                 return response;
             })
             .catch(async () => {
@@ -54,7 +59,10 @@ self.addEventListener('fetch', e => {
                 if (cached) return cached;
 
                 if (e.request.mode === 'navigate') {
-                    return caches.match('./index.html');
+                    const fallback =
+                        await caches.match('./index.html');
+
+                    if (fallback) return fallback;
                 }
 
                 return Response.error();
