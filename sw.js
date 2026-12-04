@@ -1,5 +1,5 @@
 
-const CACHE = 'familyhub-v1.4.0';
+const CACHE = 'familyhub-v1.4.1';
 
 const FILES = [
     './',
