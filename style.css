@@ -687,63 +687,417 @@ nav .unread-badge {
    ================================================== */
 
 /* =========================================
-   FAMILJEHUB V1.4.2
-   Mobilanpassad navigation
-   ========================================= */
+ 
+/* ==================================================
+   FAMILJEHUB V1.5.0
+   CLEAN MOBILE EDITION
+   ================================================== */
 
-@media screen and (max-width: 700px) {
+html {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+}
 
-    body:not(.wall) #nav:not(:empty) {
-        display: grid !important;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 5px;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        width: 100%;
-        max-width: 100%;
-        height: auto;
-        box-sizing: border-box;
-        padding: 6px 6px
-            calc(6px + env(safe-area-inset-bottom));
-        z-index: 1000;
-        overflow: visible;
+body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+
+header {
+    padding: 12px 16px;
+    min-height: 56px;
+    border-bottom: 1px solid #9992;
+    gap: 10px;
+}
+
+header strong {
+    font-size: 22px;
+}
+
+#status {
+    font-size: 12px;
+}
+
+#app {
+    width: 100%;
+    min-width: 0;
+    padding: 12px 16px
+        calc(100px + env(safe-area-inset-bottom));
+}
+
+#app section {
+    min-width: 0;
+}
+
+#app h1 {
+    font-size: 24px;
+}
+
+/* ==================================================
+   FYRA NAVIGATIONSKNAPPAR
+   ================================================== */
+
+#nav:not(:empty),
+body.wall #nav:not(:empty) {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+    max-width: 100%;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 8px 10px
+        calc(8px + env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-top: 1px solid #9993;
+    box-shadow: 0 -4px 20px #00000012;
+    overflow: visible;
+    z-index: 100;
+}
+
+#nav:empty {
+    display: none;
+}
+
+#nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 55px;
+    padding: 5px 2px;
+    margin: 0;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 0;
+    border-radius: 12px;
+    white-space: nowrap;
+    position: relative;
+}
+
+#nav button b {
+    display: block;
+    font-size: 21px;
+    line-height: 1.2;
+}
+
+#nav button.active {
+    background: var(--accent);
+    color: #fff;
+}
+
+/* ==================================================
+   BAKÅTKNAPP
+   ================================================== */
+
+.fh15-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.fh15-top button {
+    padding: 8px 13px;
+    min-height: 40px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fh15-top h2 {
+    margin: 0;
+}
+
+.fh15-top small {
+    font-size: 11px;
+}
+
+/* ==================================================
+   REN KALENDERVY
+   ================================================== */
+
+.fh15-calendar {
+    padding: 12px;
+    margin-top: 0;
+    border-radius: 18px;
+}
+
+.fh15-weekbar {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.fh15-weekbar > div {
+    text-align: center;
+}
+
+.fh15-weekbar strong {
+    display: block;
+    font-size: 23px;
+    line-height: 1.3;
+}
+
+.fh15-weekbar small {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+}
+
+.fh15-weekbar button {
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    font-size: 28px;
+    border-radius: 12px;
+}
+
+.fh15-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.fh15-actions button {
+    min-height: 44px;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.fh15-calendar .cal-content {
+    margin-top: 8px;
+}
+
+.fh15-calendar .cal-day {
+    background: var(--bg);
+    border: 1px solid #9992;
+    border-radius: 12px;
+    padding: 10px;
+    margin: 0 0 7px;
+    gap: 5px;
+    min-width: 0;
+}
+
+.fh15-calendar .cal-day > button[data-date] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 100%;
+    padding: 2px 0;
+    background: transparent;
+    border: 0;
+    text-align: left;
+}
+
+.fh15-calendar .cal-day > button strong {
+    font-size: 15px;
+    text-transform: capitalize;
+}
+
+.fh15-calendar .cal-day > button small {
+    font-size: 12px;
+}
+
+.fh15-calendar .cal-day > small {
+    font-size: 12px;
+}
+
+.fh15-calendar .cal-event {
+    padding: 8px;
+    font-size: 13px;
+    background: var(--panel);
+}
+
+.fh15-calendar .cal-event small {
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+/* Markering av dagens datum */
+
+.fh15-calendar .fh15-today {
+    border: 2px solid var(--accent);
+    background: var(--bg);
+}
+
+.fh15-today > button[data-date] strong {
+    color: var(--ink);
+}
+
+/* ==================================================
+   UTFÄLLBARA MENYER
+   ================================================== */
+
+.fh15-overlay {
+    position: fixed;
+    inset: 0;
+    background: #0009;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 2000;
+    padding: 12px;
+}
+
+#app .fh15-sheet {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 85vh;
+    overflow-y: auto;
+    margin: 0;
+    padding: 16px 16px
+        calc(16px + env(safe-area-inset-bottom));
+    background: var(--panel);
+    border-radius: 22px;
+    box-shadow: 0 10px 40px #0004;
+}
+
+.fh15-sheet > button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    min-height: 44px;
+    padding: 11px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    background: var(--bg);
+}
+
+.fh15-sheet > label {
+    font-size: 13px;
+    margin-top: 6px;
+}
+
+.fh15-sheet select,
+.fh15-sheet input {
+    margin-top: 5px;
+    font-size: 16px;
+}
+
+/* ==================================================
+   VÄGGVY PÅ STÖRRE SKÄRMAR
+   ================================================== */
+
+body.wall #app {
+    max-width: 1600px;
+}
+
+body.wall .fh15-calendar .cal-content {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+}
+
+body.wall .fh15-calendar .cal-day {
+    min-height: 140px;
+    align-content: start;
+}
+
+body.wall .fh15-calendar .cal-day > button[data-date] {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+/* ==================================================
+   MOBILANPASSNING
+   ================================================== */
+
+@media (max-width: 750px) {
+
+    #app {
+        padding-left: 10px;
+        padding-right: 10px;
     }
 
-    #nav button {
-        position: relative;
-        width: 100%;
+    body.wall .fh15-calendar .cal-content {
+        display: block;
+    }
+
+    body.wall .fh15-calendar .cal-day {
+        min-height: 0;
+    }
+
+    body.wall .fh15-calendar .cal-day > button[data-date] {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .fh15-calendar .cal-day {
+        padding: 9px 11px;
+    }
+
+    .fh15-calendar {
+        padding: 10px;
+    }
+
+    .fh15-weekbar strong {
+        font-size: 21px;
+    }
+
+    input, select, textarea {
+        font-size: 16px;
+    }
+
+    #calform .grid {
+        gap: 6px;
+    }
+
+    #calform {
+        padding: 9px;
+    }
+
+    .chat-header {
+        gap: 7px;
+    }
+
+    .chat-header h2 {
+        font-size: 16px;
+    }
+
+    .chat-form textarea {
         min-width: 0;
-        max-width: 100%;
-        min-height: 48px;
-        margin: 0;
-        padding: 6px 2px;
-        font-size: 11px;
-        line-height: 1.2;
-        white-space: normal;
-        overflow-wrap: anywhere;
-        box-sizing: border-box;
-        text-align: center;
     }
 
-    #nav .unread-badge {
-        position: absolute;
-        top: 2px;
-        right: 3px;
-        font-size: 10px;
-    }
-
-    body:not(.wall) #app {
-        padding-bottom:
-            calc(140px + env(safe-area-inset-bottom));
-        max-width: 100%;
-        box-sizing: border-box;
-    }
-
-    body.wall #nav {
-        display: none !important;
+    .conversation-meta {
+        max-width: 75px;
     }
 }
 
-/* SLUT MOBILANPASSNING */
+@media (max-width: 360px) {
+
+    #nav {
+        padding-left: 4px;
+        padding-right: 4px;
+        gap: 3px;
+    }
+
+    #nav button {
+        font-size: 10px;
+    }
+
+    .fh15-actions button {
+        font-size: 12px;
+    }
+}
+
+/* ==================================================
+   SLUT FAMILJEHUB V1.5.0
+   ================================================== */
