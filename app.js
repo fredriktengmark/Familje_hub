@@ -2398,3 +2398,103 @@ console.info('FamiljeHub V1.4.0 – Chatt installerad');
 // ======================================================
 // SLUT FAMILJEHUB V1.4.0
 // ======================================================
+
+// ======================================================
+// FAMILJEHUB V1.4.1
+// Väggvy som startskärm och bakåtknapp
+// ======================================================
+
+const fhV141Render = render;
+
+let fhWallInitialized = false;
+
+render = function () {
+
+    const ready = demo || (user && family);
+
+    if (ready && !fhWallInitialized) {
+
+        fhWallInitialized = true;
+
+        page = 'calendar';
+        view = 'week';
+        wall = true;
+    }
+
+    document.body.classList.toggle(
+        'wall',
+        Boolean(ready && wall)
+    );
+
+    fhV141Render();
+
+    if (!ready) return;
+
+    const app = document.getElementById('app');
+
+    if (!app) return;
+
+    const back = document.createElement('button');
+
+    back.type = 'button';
+    back.textContent = '← Tillbaka';
+    back.setAttribute('aria-label', 'Tillbaka');
+
+    Object.assign(back.style, {
+        display: 'block',
+        position: 'relative',
+        margin: '0 0 12px 0',
+        padding: '10px 18px',
+        borderRadius: '12px',
+        fontSize: '15px',
+        fontWeight: '600',
+        cursor: 'pointer'
+    });
+
+    back.addEventListener('click', e => {
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        error = '';
+        editing = null;
+
+        if (
+            page === 'chat' &&
+            fhConversation
+        ) {
+
+            fhConversation = null;
+
+        } else if (wall) {
+
+            wall = false;
+            page = 'calendar';
+
+        } else {
+
+            fhConversation = null;
+            page = 'calendar';
+            view = 'week';
+            wall = true;
+        }
+
+        render();
+    });
+
+    app.prepend(back);
+
+    app.querySelectorAll('small').forEach(el => {
+
+        el.textContent = el.textContent
+            .replace(/v1\.3\.1|v1\.4\.0/g, 'v1.4.1');
+    });
+};
+
+render();
+
+console.info('FamiljeHub V1.4.1 installerad');
+
+// ======================================================
+// SLUT V1.4.1
+// ======================================================
