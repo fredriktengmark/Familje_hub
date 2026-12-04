@@ -1,3 +1,687 @@
-*{box-sizing:border-box}body{--bg:#f4f3ed;--panel:#fff;--ink:#24362d;--accent:#527966;margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}header,nav{background:var(--panel);padding:16px;display:flex;justify-content:space-between;align-items:center}header{position:sticky;top:0;z-index:2}header strong{font-size:24px}main{max-width:850px;margin:auto;padding:20px 16px 110px}nav{position:fixed;bottom:0;left:0;right:0;gap:4px;overflow:auto;z-index:2;padding-bottom:max(12px,env(safe-area-inset-bottom))}button,input,select,textarea{font:inherit;border:1px solid #9997;border-radius:12px;padding:12px;background:var(--panel);color:var(--ink)}button{cursor:pointer}button.primary,button.active{background:var(--accent);color:white;border-color:transparent}nav button{font-size:12px;min-width:65px;padding:9px 5px}nav b{display:block;font-size:22px}section{background:var(--panel);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 3px 14px #00000008}h1{font-size:29px;margin:12px 0}h2{font-size:19px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid section{margin:0}.number{font-size:32px;font-weight:bold;color:var(--accent)}form{display:grid;gap:9px}input,select,textarea{width:100%;min-width:0}input[type=checkbox]{width:auto}.item{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #9993}.item:last-child{border:0}.item div{flex:1;overflow-wrap:anywhere}.item button{padding:7px}.muted,small{opacity:.72}.done{text-decoration:line-through;opacity:.6}.error{color:#b43b3b}body[data-theme=Midnight]{--bg:#141c29;--panel:#253145;--ink:#fff;--accent:#426ca9}body[data-theme=Pastel]{--bg:#f9e9f1;--panel:#fff8fc;--ink:#69445d;--accent:#a75d90}body[data-theme=Forest]{--bg:#233b2c;--panel:#385440;--ink:#fff;--accent:#537b48}body[data-theme=Retro]{--bg:#f1dfbb;--panel:#fff0d6;--ink:#6b3828;--accent:#ad473b}body[data-theme=Ocean]{--bg:#e0f3f8;--panel:#fff;--ink:#17465e;--accent:#267b9b}
-.cal-toolbar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px}.cal-week,.cal-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0}.cal-week button,.cal-month button{padding:8px 2px;min-width:0}.cal-week small,.cal-month small,.cal-event small{display:block}.cal-content{margin-top:16px}.cal-hour{display:grid;grid-template-columns:78px 1fr;gap:8px;min-height:44px;border-top:1px solid #9993;padding:4px 0}.cal-hour>button{border:0;padding:5px;font-size:12px;align-self:start}.cal-event{display:block;width:100%;text-align:left;border-left:5px solid var(--accent);margin:3px 0;overflow-wrap:anywhere}.cal-day{display:grid;gap:5px;border-bottom:1px solid #9993;padding:10px 0}.cal-day>button{text-align:left}.cal-month button{min-height:55px}.cal-month small{font-size:10px}#calform{margin:14px 0;padding:12px;border:1px solid #9995;border-radius:12px}#calform[hidden]{display:none}
-.quick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.quick button{font-size:13px;padding:8px}.holiday{color:#c65d65;font-weight:bold}.cal-day small{display:block}.cal-toolbar input,.cal-toolbar select{min-width:0}.cal-toolbar button{flex-shrink:0}.wall main{max-width:1600px}.wall .cal-content{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.wall nav{display:none}.wall .cal-day{align-content:start;border:1px solid #9994;border-radius:12px;padding:8px}.wall .cal-event{padding:8px}@media(max-width:750px){.wall .cal-content{grid-template-columns:repeat(2,minmax(0,1fr))}.cal-toolbar{flex-wrap:wrap}.cal-toolbar input,.cal-toolbar select{flex:1;min-width:110px}}
+
+/* ==================================================
+   FAMILJEHUB V1.4.0
+   Grunddesign, kalender och chatt
+   ================================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    --bg: #f4f3ed;
+    --panel: #fff;
+    --ink: #24362d;
+    --accent: #527966;
+    --danger: #dc3545;
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px system-ui, sans-serif;
+}
+
+header, nav {
+    background: var(--panel);
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+header strong {
+    font-size: 24px;
+}
+
+main {
+    max-width: 850px;
+    margin: auto;
+    padding: 20px 16px 110px;
+}
+
+nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    gap: 4px;
+    overflow: auto;
+    z-index: 2;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+button, input, select, textarea {
+    font: inherit;
+    border: 1px solid #9997;
+    border-radius: 12px;
+    padding: 12px;
+    background: var(--panel);
+    color: var(--ink);
+}
+
+button {
+    cursor: pointer;
+}
+
+button.primary, button.active {
+    background: var(--accent);
+    color: white;
+    border-color: transparent;
+}
+
+nav button {
+    position: relative;
+    font-size: 12px;
+    min-width: 65px;
+    padding: 9px 5px;
+}
+
+nav b {
+    display: block;
+    font-size: 22px;
+}
+
+section {
+    background: var(--panel);
+    border-radius: 20px;
+    padding: 18px;
+    margin: 12px 0;
+    box-shadow: 0 3px 14px #00000008;
+}
+
+h1 {
+    font-size: 29px;
+    margin: 12px 0;
+}
+
+h2 {
+    font-size: 19px;
+    margin: 0 0 12px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.grid section {
+    margin: 0;
+}
+
+.number {
+    font-size: 32px;
+    font-weight: bold;
+    color: var(--accent);
+}
+
+form {
+    display: grid;
+    gap: 9px;
+}
+
+input, select, textarea {
+    width: 100%;
+    min-width: 0;
+}
+
+input[type=checkbox] {
+    width: auto;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid #9993;
+}
+
+.item:last-child {
+    border: 0;
+}
+
+.item div {
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.item button {
+    padding: 7px;
+}
+
+.muted, small {
+    opacity: .72;
+}
+
+.done {
+    text-decoration: line-through;
+    opacity: .6;
+}
+
+.error {
+    color: #b43b3b;
+}
+
+/* ==================================================
+   FÄRGTEMAN
+   ================================================== */
+
+body[data-theme=Midnight] {
+    --bg: #141c29;
+    --panel: #253145;
+    --ink: #fff;
+    --accent: #426ca9;
+}
+
+body[data-theme=Pastel] {
+    --bg: #f9e9f1;
+    --panel: #fff8fc;
+    --ink: #69445d;
+    --accent: #a75d90;
+}
+
+body[data-theme=Forest] {
+    --bg: #233b2c;
+    --panel: #385440;
+    --ink: #fff;
+    --accent: #537b48;
+}
+
+body[data-theme=Retro] {
+    --bg: #f1dfbb;
+    --panel: #fff0d6;
+    --ink: #6b3828;
+    --accent: #ad473b;
+}
+
+body[data-theme=Ocean] {
+    --bg: #e0f3f8;
+    --panel: #fff;
+    --ink: #17465e;
+    --accent: #267b9b;
+}
+
+/* ==================================================
+   KALENDER
+   ================================================== */
+
+.cal-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.cal-week, .cal-month {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    margin: 12px 0;
+}
+
+.cal-week button, .cal-month button {
+    padding: 8px 2px;
+    min-width: 0;
+}
+
+.cal-week small,
+.cal-month small,
+.cal-event small {
+    display: block;
+}
+
+.cal-content {
+    margin-top: 16px;
+}
+
+.cal-hour {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    gap: 8px;
+    min-height: 44px;
+    border-top: 1px solid #9993;
+    padding: 4px 0;
+}
+
+.cal-hour > button {
+    border: 0;
+    padding: 5px;
+    font-size: 12px;
+    align-self: start;
+}
+
+.cal-event {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border-left: 5px solid var(--accent);
+    margin: 3px 0;
+    overflow-wrap: anywhere;
+}
+
+.cal-day {
+    display: grid;
+    gap: 5px;
+    border-bottom: 1px solid #9993;
+    padding: 10px 0;
+}
+
+.cal-day > button {
+    text-align: left;
+}
+
+.cal-month button {
+    min-height: 55px;
+}
+
+.cal-month small {
+    font-size: 10px;
+}
+
+#calform {
+    margin: 14px 0;
+    padding: 12px;
+    border: 1px solid #9995;
+    border-radius: 12px;
+}
+
+#calform[hidden] {
+    display: none;
+}
+
+.quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 10px 0;
+}
+
+.quick button {
+    font-size: 13px;
+    padding: 8px;
+}
+
+.holiday {
+    color: #c65d65;
+    font-weight: bold;
+}
+
+.cal-day small {
+    display: block;
+}
+
+.cal-toolbar input,
+.cal-toolbar select {
+    min-width: 0;
+}
+
+.cal-toolbar button {
+    flex-shrink: 0;
+}
+
+/* ==================================================
+   KALENDERNS VÄGGVY
+   ================================================== */
+
+.wall main {
+    max-width: 1600px;
+}
+
+.wall .cal-content {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.wall nav {
+    display: none;
+}
+
+.wall .cal-day {
+    align-content: start;
+    border: 1px solid #9994;
+    border-radius: 12px;
+    padding: 8px;
+}
+
+.wall .cal-event {
+    padding: 8px;
+}
+
+/* ==================================================
+   V1.4.0 - NOTIFIERINGSSIFFROR
+   ================================================== */
+
+.unread-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    background: var(--danger);
+    color: #fff;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    opacity: 1;
+}
+
+nav .unread-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    border: 2px solid var(--panel);
+    min-width: 21px;
+    height: 21px;
+}
+
+.unread-total {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: var(--danger);
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ==================================================
+   V1.4.0 - KONVERSATIONSLISTA
+   ================================================== */
+
+.chat-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.chat-list {
+    display: grid;
+    gap: 8px;
+}
+
+.conversation {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 14px 10px;
+    text-align: left;
+    border: 1px solid #9993;
+    border-radius: 16px;
+    transition: background .15s, border-color .15s;
+}
+
+.conversation:hover {
+    border-color: var(--accent);
+    background: var(--bg);
+}
+
+.conversation.unread {
+    border-left: 4px solid var(--accent);
+}
+
+.chat-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.conversation-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.conversation-info strong {
+    display: block;
+    margin-bottom: 4px;
+    overflow-wrap: anywhere;
+}
+
+.conversation-preview {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    opacity: .72;
+}
+
+.conversation-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.conversation-time {
+    font-size: 11px;
+    opacity: .65;
+}
+
+/* ==================================================
+   V1.4.0 - KONVERSATIONSVY
+   ================================================== */
+
+.chat-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #9993;
+    margin-bottom: 14px;
+}
+
+.chat-header h2 {
+    margin: 0;
+}
+
+.chat-back {
+    padding: 8px 12px;
+    font-size: 20px;
+}
+
+.chat-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 220px;
+    max-height: 55vh;
+    overflow-y: auto;
+    padding: 10px 4px 16px;
+    overscroll-behavior: contain;
+}
+
+.message-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    width: 100%;
+}
+
+.message-row.own {
+    justify-content: flex-end;
+}
+
+.message-row.incoming {
+    justify-content: flex-start;
+}
+
+.message-bubble {
+    max-width: 82%;
+    padding: 12px 14px;
+    border-radius: 18px;
+    overflow-wrap: anywhere;
+}
+
+.message-row.own .message-bubble {
+    background: var(--accent);
+    color: white;
+    border-bottom-right-radius: 5px;
+}
+
+.message-row.incoming .message-bubble {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid #9992;
+    border-bottom-left-radius: 5px;
+}
+
+.message-author {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 5px;
+    opacity: .8;
+}
+
+.message-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+}
+
+.message-time {
+    display: block;
+    text-align: right;
+    font-size: 10px;
+    margin-top: 6px;
+    opacity: .75;
+}
+
+.message-delete {
+    padding: 3px 7px;
+    font-size: 12px;
+    border: 0;
+    background: transparent;
+    opacity: .6;
+}
+
+.chat-date {
+    text-align: center;
+    font-size: 11px;
+    opacity: .65;
+    padding: 8px 0;
+}
+
+.chat-empty {
+    text-align: center;
+    padding: 40px 10px;
+    opacity: .65;
+}
+
+.chat-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #9993;
+}
+
+.chat-form textarea {
+    flex: 1;
+    min-height: 48px;
+    max-height: 130px;
+    resize: vertical;
+}
+
+.chat-form button {
+    flex-shrink: 0;
+    min-height: 48px;
+}
+
+.chat-unread-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 700;
+    margin: 8px 0;
+}
+
+.chat-unread-divider::before,
+.chat-unread-divider::after {
+    content: "";
+    height: 1px;
+    background: currentColor;
+    flex: 1;
+    opacity: .4;
+}
+
+/* ==================================================
+   MOBILANPASSNING
+   ================================================== */
+
+@media (max-width: 750px) {
+
+    .wall .cal-content {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cal-toolbar {
+        flex-wrap: wrap;
+    }
+
+    .cal-toolbar input,
+    .cal-toolbar select {
+        flex: 1;
+        min-width: 110px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .chat-avatar {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        font-size: 19px;
+    }
+
+    .conversation {
+        padding: 12px 8px;
+        gap: 9px;
+    }
+
+    .message-bubble {
+        max-width: 85%;
+    }
+
+    .chat-form {
+        gap: 6px;
+    }
+
+    .chat-form button {
+        padding: 10px;
+    }
+
+    .chat-messages {
+        max-height: 50vh;
+    }
+}
+
+/* ==================================================
+   SLUT - FAMILJEHUB V1.4.0
+   ================================================== */
