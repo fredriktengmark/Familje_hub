@@ -2486,7 +2486,7 @@ render = function () {
     app.insertAdjacentHTML('afterbegin', `
         <div class="fh15-top">
             ${fh15Button('back', '← Tillbaka')}
-            <small>v1.5.0</small>
+            <small>v1.5.1</small>
         </div>
     `);
 
